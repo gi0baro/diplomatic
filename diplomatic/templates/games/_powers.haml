@@ -19,7 +19,7 @@
                 %span.sw
                 %span.min-w-0.truncate
                     %span{"x-text": "p.country", style: "color: var(--c)"}
-                    %span{"x-show": "p.name", "x-text": "p.name", class: "text-fog-500 ml-1.5"}
+                    %span{"x-show": "p.name && !p.me", "x-text": "p.name", class: "text-fog-500 ml-1.5"}
                     %span{"x-show": "p.me", class: "text-signal ml-1.5 text-[9px] tracking-[.12em]"} YOU
                 %span{"x-text": "p.sc", ":class": 'target && p.sc >= target ? "text-ok" : "text-fog-200"', class: "text-right tabular-nums"}
                 %span{"x-text": "p.units", class: "text-right tabular-nums text-fog-400"}
