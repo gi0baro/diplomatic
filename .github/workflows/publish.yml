@@ -34,8 +34,6 @@ jobs:
           target: web
           platforms: linux/amd64
           build-args: APP_COMMIT=${{ steps.commit.outputs.sha }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,scope=web,mode=max
           push: true
           tags: |
             ${{ env.IMAGE }}:${{ steps.commit.outputs.sha }}
@@ -47,8 +45,6 @@ jobs:
           target: worker
           platforms: linux/amd64
           build-args: APP_COMMIT=${{ steps.commit.outputs.sha }}
-          cache-from: type=gha,scope=worker
-          cache-to: type=gha,scope=worker,mode=max
           push: true
           tags: |
             ${{ env.IMAGE }}-wrk:${{ steps.commit.outputs.sha }}
@@ -60,8 +56,6 @@ jobs:
           target: scheduler
           platforms: linux/amd64
           build-args: APP_COMMIT=${{ steps.commit.outputs.sha }}
-          cache-from: type=gha,scope=scheduler
-          cache-to: type=gha,scope=scheduler,mode=max
           push: true
           tags: |
             ${{ env.IMAGE }}-sched:${{ steps.commit.outputs.sha }}
