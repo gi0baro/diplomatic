@@ -364,7 +364,7 @@
    (docs/design/template.html, "BOARD"). Everything is scoped under #map.
    Country colours are data: the page generates --c-<key> on :root and
    [data-power="<key>"], [data-owner="<key>"] { --c: var(--c-<key>) }; every
-   rule below reads var(--c). --c-me is the player's colour.
+   rule below reads var(--c). --c-me is the player's colour; no rule below reads it.
    Scoping: rules that carry #map in the mockup keep it; the others are scoped
    with :where(#map), which adds no specificity, so the mockup's cascade holds
    (e.g. .selected and .target still beat the owner tint).
@@ -466,7 +466,8 @@
 :where(#map) .unit.dislodged > .kg { filter: drop-shadow(0 0 5px var(--alert)); }
 
 /* ---- orders: shape carries the type ----
-   current (.orders.cur): the player's orders, one neutral colour, a pulse in the player's colour;
+   current (.orders.cur): the player's orders, one neutral colour, a pulse in the colour of the unit's power
+   (another power's unit, for the move the player supports or convoys);
    history (.orders.hist): every power's orders in the owner's colour, still */
 :where(#map) .orders { pointer-events: none; }
 :where(#map) .orders.cur .order { --oc: var(--line-cur); }
@@ -474,7 +475,7 @@
 :where(#map) .order { filter: drop-shadow(0 0 calc(var(--u) * 2.5px) color-mix(in srgb, var(--oc) 70%, transparent)); }
 :where(#map) .order .ln { fill: none; stroke: var(--oc); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 :where(#map) .orders.cur .order .ln { stroke-opacity: .8; }
-:where(#map) .order .flow { fill: none; stroke: var(--c-me); stroke-width: 2.8; stroke-linecap: round; vector-effect: non-scaling-stroke;
+:where(#map) .order .flow { fill: none; stroke: var(--c); stroke-width: 2.8; stroke-linecap: round; vector-effect: non-scaling-stroke;
                     stroke-dasharray: 7 67; animation: flow 2.8s linear infinite; }
 :where(#map) .orders.hist .flow, :where(#map) .orders.hist .pulse { display: none; }
 @keyframes flow { to { stroke-dashoffset: -74; } }
