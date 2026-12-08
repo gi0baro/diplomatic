@@ -179,6 +179,9 @@ class Board
             if hd
                 h = res.head
                 hd.setAttribute("transform", "translate(#{h.x.toFixed(1)},#{h.y.toFixed(1)}) rotate(#{h.angle.toFixed(1)})")
+        if res.knob
+            kn = el.querySelector(".kn")
+            kn.setAttribute("transform", "translate(#{res.knob[0].toFixed(1)},#{res.knob[1].toFixed(1)})")
         return
 
     # ------------------------------------------------------------------ ownership and highlights
@@ -529,25 +532,30 @@ class Board
 
     _drawEntries: (layer, step, entries) ->
         #: convoy orders are drawn with the army's move they carry: rings on the fleets, path through them
+        moveKey = (e) -> "#{e.ctx.time}:#{e.src}>#{e.dst}"
         convoys = {}
         for e in entries when e.type is "convoy"
-            k = "#{e.ctx.time}:#{e.src}>#{e.dst}"
-            (convoys[k] ?= []).push(e)
+            (convoys[moveKey(e)] ?= []).push(e)
+        #: support moves come after the moves: the knob of each sits on the line of the move it supports
+        lines = {}
+        supports = []
         for e in entries
             switch e.type
                 when "move"
-                    k = "#{e.ctx.time}:#{e.src}>#{e.dst}"
+                    k = moveKey(e)
                     fleets = convoys[k] or []
                     delete convoys[k]
-                    @_drawMove(layer, step, e, fleets)
+                    lines[k] = @_drawMove(layer, step, e, fleets)
                 when "support_hold"
                     @_drawSupportHold(layer, step, e)
                 when "support_move"
-                    @_drawSupportMove(layer, step, e)
+                    supports.push(e)
                 when "retreat"
                     @_drawRetreat(layer, step, e)
         for k, fleets of convoys
-            @_drawConvoyOnly(layer, step, fleets)
+            lines[k] = @_drawConvoyOnly(layer, step, fleets)
+        for e in supports
+            @_drawSupportMove(layer, step, e, lines[moveKey(e)])
         return
 
     #: convoying fleets in route order: the order's route when known, else nearest first from the army
@@ -590,8 +598,9 @@ class Board
         @_line(g)
         @_head(g, HEAD)
         @_rings(g, via)
-        @_place(g, {t: "m", p: [from].concat((@_anchor(v) for v in via), [to]), d: (if e.dis then 1 else 0)})
-        return
+        geo = {t: "m", p: [from].concat((@_anchor(v) for v in via), [to]), d: (if e.dis then 1 else 0)}
+        @_place(g, geo)
+        return geo
 
     #: convoy orders whose army move is not in the set: the convoyed move, as far as the fleets know it
     _drawConvoyOnly: (layer, step, fleets) ->
@@ -607,8 +616,9 @@ class Board
         @_line(g)
         @_head(g, HEAD)
         @_rings(g, via)
-        @_place(g, {t: "m", p: [from].concat((@_anchor(v) for v in via), [to]), d: 0})
-        return
+        geo = {t: "m", p: [from].concat((@_anchor(v) for v in via), [to]), d: 0}
+        @_place(g, geo)
+        return geo
 
     _drawSupportHold: (layer, step, e) ->
         s = @_posOf(step, e, e.src, e.dis)
@@ -621,7 +631,8 @@ class Board
         @_place(g, {t: "sh", s: s, e: t, d: (if e.dis then 1 else 0)})
         return
 
-    _drawSupportMove: (layer, step, e) ->
+    #: `line`: the geo of the supported move, when that move is drawn
+    _drawSupportMove: (layer, step, e, line) ->
         s = @_posOf(step, e, e.id, e.dis)
         a = @_posOf(step, e, e.src)
         if e.ctx.isFleet(e.src) and @app.env.isMCoast(e.dst)
@@ -631,12 +642,17 @@ class Board
         else
             b = @_anchor(e.dst)
         return unless s and a and b
-        m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
         g = @_orderGroup(layer.under, "support", e.country, not e.success, "line")
         @_line(g)
-        host = @_at(g, m)
-        @_el("circle", {class: "knob", r: 5}, host)
-        @_place(g, {t: "sm", s: s, m: m, d: (if e.dis then 1 else 0)})
+        kn = @_el("g", {class: "kn"}, g)
+        @_el("circle", {class: "knob", r: 5}, @_el("g", {class: "kg"}, kn))
+        geo = {t: "sm", s: s, d: (if e.dis then 1 else 0)}
+        #: a convoyed move curves through its fleets: the knob follows the curve (Geometry.layout)
+        if line and line.p.length > 2
+            geo.on = line
+        else
+            geo.m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        @_place(g, geo)
         return
 
     _drawRetreat: (layer, step, e) ->
