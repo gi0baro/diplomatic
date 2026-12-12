@@ -5,6 +5,8 @@
  * row) and are sent with a POST. The box floats in #board through Floating (static/js/floating.js): dragged by its
  * header, resized from the top edge, the right edge and the top-right corner; position and size live in the
  * component's state for the session. `chat:toggle` on window collapses / expands it (the C key).
+ * The message list is cut by dividers: one where the local day changes and one at each of the component's
+ * `markers` (labelled moments the page sets on it; the chat does not know what they stand for).
  *
  * Two modes, from cfg.mode (_chat.haml): "player" (a player of a running game) is the above; "spectator" (no
  * player, or the game is over) is the general room alone, built locally and read-only: its messages are paged from
@@ -117,6 +119,7 @@
       loadError: '',
       ready: false,     // boot done
       none: false,      // no rooms (press disabled): the box is hidden
+      markers: [],      // [{ at, label }] oldest first: labelled moments set by the page (play.js: the phases)
 
       // ---- lifecycle ----
       init: function () {
@@ -570,9 +573,25 @@
       },
 
       // ---- rendering ----
+      // the room's messages, with a divider before the first one and wherever the marker or the local day changes
       messages: function () {
         var room = this.room();
-        return room ? room.messages : [];
+        if (!room) return [];
+        var markers = this.markers;
+        var items = [];
+        var next = 0;
+        var label = '';
+        var shown = null;
+        room.messages.forEach(function (m) {
+          var at = parseTime(m.created_at);
+          while (next < markers.length && parseTime(markers[next].at) <= at) label = markers[next++].label;
+          var day = at.getDate() + ' ' + at.toLocaleDateString('en-US', { month: 'short' });
+          var text = (label ? label + ' · ' : '') + day;
+          if (text !== shown) items.push({ id: 'divider:' + m.id, divider: text });
+          shown = text;
+          items.push(m);
+        });
+        return items;
       },
 
       roomCount: function () {
@@ -596,6 +615,7 @@
       },
 
       kind: function (m) {
+        if (m.divider) return 'divider';
         if (m.sender === null || m.sender === undefined) return 'system';
         var room = this.room();
         return room && room.me !== null && m.sender === room.me ? 'own' : 'other';

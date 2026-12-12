@@ -30,9 +30,14 @@
             %div{"x-show": "room() && room().loaded && !room().messages.length", class: "font-mono text-[9.5px] tracking-[.15em] text-fog-500 text-center pt-6"} NO MESSAGES YET
             %template{"x-for": "m in messages()", ":key": "m.id"}
                 %div{":class": 'kind(m) === "own" ? "flex flex-col items-end" : (kind(m) === "system" ? "flex justify-center" : "flex flex-col items-start")'}
+                    %template{"x-if": 'kind(m) === "divider"'}
+                        %div{class: "w-full flex items-center gap-2 font-mono text-[9.5px] tracking-[.12em] uppercase text-fog-500"}
+                            %span{class: "flex-1 border-t border-ink-600"}
+                            %span{"x-text": "m.divider", class: "whitespace-nowrap"}
+                            %span{class: "flex-1 border-t border-ink-600"}
                     %template{"x-if": 'kind(m) === "system"'}
                         %div{"x-text": "m.text", ":title": "stamp(m)", class: "px-4 text-center font-mono text-[9.5px] tracking-[.12em] uppercase text-fog-500 whitespace-pre-wrap break-words"}
-                    %template{"x-if": 'kind(m) !== "system"'}
+                    %template{"x-if": 'kind(m) === "own" || kind(m) === "other"'}
                         %div{class: "max-w-[88%] min-w-0"}
                             %div{class: "flex items-baseline gap-2 font-mono text-[9.5px] tracking-[.1em]", ":class": '{"justify-end": kind(m) === "own"}'}
                                 %span{"x-show": "showSender(m)", "x-text": "senderLabel(m)", ":data-power": "senderKey(m)", ":title": "senderName(m)", class: "uppercase text-[color:var(--c,#b8c7d6)]"}

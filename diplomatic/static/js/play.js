@@ -90,6 +90,18 @@
       });
     }
 
+    // the phases as the chat's markers (chat.js draws a divider where the label changes, and knows no phases)
+    function markChat() {
+      var el = document.getElementById('chat');
+      if (!el) return;
+      Alpine.$data(el).markers = steps
+        .filter(function (s) { return s.type !== 'pre' && s.type !== 'next'; })
+        .map(function (s) {
+          var l = phaseLabel(s.data);
+          return { at: s.data.created_at, label: l.name + ' ' + l.type };
+        });
+    }
+
     // what the engine passes on with game:step (the sidebar's view of the displayed step)
     function info(i) {
       var s = steps[i];
@@ -197,6 +209,7 @@
             });
           });
           renderBar();
+          markChat();
         })
         .catch(function (err) { console.error(err); });
     }
@@ -252,6 +265,7 @@
         if (view >= oldCurrent) view = current;
         gapp.ux.stepChange(steps[view], info(view));
         renderBar();
+        markChat();
         startClock();
 
         var box = document.getElementById('clock-box');
