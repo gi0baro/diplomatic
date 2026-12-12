@@ -404,10 +404,12 @@ class Interactions
                         else
                             mc = if l0 then 0 else 1
                 if not need_mc
+                    @app.game.dropStale(f_id, t_id)
                     @app.game.addMove(id, "support_move", f_id, t_id)
                     @app.game.addMove(f_id, "move", f_id, t_id)
                 else
                     if not continue_mc
+                        @app.game.dropStale(f_id, t_id)
                         @app.game.addMove(id, "support_move", f_id, t_id, mc)
                         @app.game.addMoveMC(f_id, "move", f_id, t_id, mc)
                     else
@@ -432,6 +434,7 @@ class Interactions
                 id = tid
                 f_id = @tracked[0]
                 if @app.env.isCoast(id)
+                    @app.game.dropStale(f_id, id)
                     @app.game.addMoveConvoy(f_id, "move", f_id, id, @trackedConvoyTerrs)
                     for i in @trackedConvoyTerrs
                         @app.game.addMove(i, "convoy", f_id, id)
@@ -462,6 +465,7 @@ class Interactions
                     @_offTracked()
                 else
                     if @app.game.moves_queue.length
+                        @app.game.dropStale(id, t_id)
                         qm = @app.game.dequeueMove()
                         @app.game.addMoveMC(qm.id, qm.type, qm.src, qm.dst, coast)
                     @app.game.addMoveMC(id, "move", id, t_id, coast)

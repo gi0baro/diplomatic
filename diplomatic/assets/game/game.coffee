@@ -115,6 +115,17 @@ class Game
                     @moves[territory].type = ORDER_TYPES.remote_to_internal(order.type)
                     if not @moves[territory].src
                         @moves[territory].src = territory
+        @_implyMoves()
+        return
+
+    #: the expected move of a unit that is not the player's, implied by a support or a convoy of the
+    #: player. It has no order row, so it is never saved: it is rebuilt from the orders that imply it
+    _implyMoves: ->
+        for id, move of @moves when move.type in ["support_move", "convoy"]
+            continue if move.src in @phase().getCountryTroops() or @moves[move.src]
+            implied = type: "move", src: move.src, dst: move.dst
+            implied.through = true if move.type is "convoy"
+            @moves[move.src] = implied
         return
 
     loadStep: (step, oldStep, drawl=true, drawt=true) ->
@@ -182,6 +193,9 @@ class Game
     delMove: (id) ->
         to_delete = []
         to_delete.push(id)
+        implied = null
+        if @moves[id].type is "support_move" and @moves[id].src not in @phase().getCountryTroops()
+            implied = @moves[id].src
         if @moves[id].type is "move"
             for key, value of @moves
                 if value.src is id
@@ -196,6 +210,19 @@ class Game
             delete @moves[i]
             if i in @phase().getCountryTroops()
                 @delOrder(i)
+        #: the expected move the support implied goes with it, unless another support still implies one
+        if implied isnt null
+            delete @moves[implied]
+            @_implyMoves()
+        return
+
+    #: a unit has one move: when a support or a convoy of the player is about to give it another one,
+    #: the player's orders built on what it had are stale and go back to hold
+    dropStale: (id, dst) ->
+        current = @moves[id]
+        return unless current
+        return if current.type is "move" and current.dst is dst
+        @delMove(id)
         return
 
     hasMove: (id) ->
